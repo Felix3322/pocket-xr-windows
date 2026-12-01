@@ -228,6 +228,18 @@ public static class PcScreenLogic
         return int.TryParse(dot < 0 ? v : v[..dot], out int major) ? major : 0;
     }
 
+    /// <summary>
+    /// 0.4.13 (Mike's puck, 1 Dec 2026: PC screen 3 said all 1 PC screens were in use with three Apollos running): the
+    /// answer to "POCKETXR-FIND 1", now with the hosts this PC has listening, as the Linux helper gives them: every PC
+    /// screen's Apollo and this app's own host, in port order. The puck's mDNS found only the main Apollo, and with no
+    /// ports named the phone asked only that one. [listening] is the TCP ports open for connections.
+    /// </summary>
+    public static string HereAnswer(int linkPort, string name, ICollection<int> listening)
+    {
+        var ports = InstancePorts().Append(OwnHostPort).Where(listening.Contains).OrderBy(p => p).ToList();
+        return $"POCKETXR-HERE 1 {linkPort} {name}" + (ports.Count > 0 ? " " + string.Join(",", ports) : "");
+    }
+
     /// <summary>Upper-case hex, as Moonlight sends bytes.</summary>
     public static string Hex(ReadOnlySpan<byte> bytes) => Convert.ToHexString(bytes);
 
