@@ -90,5 +90,12 @@ public static class PcScreenChecks
         var mac = PcScreenLogic.HelperHere("POCKETXR-HERE 1 47610 Halcyons Air");
         Check.That(mac is { } h2 && h2.Name == "Halcyons Air" && h2.Ports.Count == 0, "a name with a space, no ports");
         Check.That(PcScreenLogic.HelperHere("HELLO") == null, "not a helper");
+
+        // 0.4.13: this app's own answer names the hosts listening here (Mike's puck found only the main Apollo).
+        string mine = PcScreenLogic.HereAnswer(47610, "MIKE", new HashSet<int> { 47989, 48989, 49989, 50989, 80, 47984 });
+        Check.That(mine == "POCKETXR-HERE 1 47610 MIKE 47989,48989,49989,50989", "the answer lists every host's base port");
+        var read = PcScreenLogic.HelperHere(mine);
+        Check.That(read is { } h3 && h3.Name == "MIKE" && h3.Ports.Count == 4, "and reads back as the Linux helper's does");
+        Check.That(PcScreenLogic.HereAnswer(47610, "MIKE", new HashSet<int>()) == "POCKETXR-HERE 1 47610 MIKE", "no hosts: no ports");
     }
 }

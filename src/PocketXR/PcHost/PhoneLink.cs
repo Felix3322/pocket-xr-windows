@@ -86,7 +86,10 @@ internal sealed class PhoneLink : IDisposable
                 byte[] data = udp.Receive(ref from);
                 if (Encoding.ASCII.GetString(data).StartsWith("POCKETXR-FIND", StringComparison.Ordinal))
                 {
-                    byte[] reply = Encoding.UTF8.GetBytes($"POCKETXR-HERE 1 {Port} {Environment.MachineName}");
+                    // 0.4.13: with the hosts listening here, so the phone finds every PC screen's Apollo ([PcScreenLogic.HereAnswer]).
+                    var listening = System.Net.NetworkInformation.IPGlobalProperties.GetIPGlobalProperties().GetActiveTcpListeners()
+                        .Select(e => e.Port).ToHashSet();
+                    byte[] reply = Encoding.UTF8.GetBytes(PcScreenLogic.HereAnswer(Port, Environment.MachineName, listening));
                     udp.Send(reply, reply.Length, from);
                 }
             }
