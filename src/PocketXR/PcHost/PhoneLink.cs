@@ -62,6 +62,8 @@ internal sealed class PhoneLink : IDisposable
             tcp.Start();
             new Thread(Requests) { IsBackground = true, Name = "Phone-requests" }.Start();
             Log.P($"phone link: listening on {Port}");
+            // 0.4.14: PC screens 2 and up need the setup's sign-in task running ([ApolloScreensWatch]).
+            new Thread(() => ApolloScreensWatch.Loop(() => running)) { IsBackground = true, Name = "PcScreens-watch" }.Start();
         }
         catch (SocketException e)
         {
@@ -429,6 +431,47 @@ internal static class Dpapi
             finally { LocalFree(output.Data); }
         }
         finally { handle.Free(); }
+    }
+}
+
+/// <summary>
+/// 0.4.14 (Mike's PC, 1 Dec 2026: after a restart the PC screens setup's sign-in task "Pocket XR PC screens" was ended at
+/// once with 0xC000013A, so PC screens 2 and 3's Apollos stayed off, and a phone's PC screen 2 or 3 kept trying to
+/// connect): every 30 s while the phone link runs, a stopped task is started again. Only where the setup is installed
+/// (its script in Program Files). Starting it needs no admin rights: the task is this user's.
+/// </summary>
+internal static class ApolloScreensWatch
+{
+    public const string TaskName = "Pocket XR PC screens";
+    private static readonly string Installed =
+        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "Pocket XR", "PocketXR-PC-Screens.ps1");
+
+    public static void Loop(Func<bool> running)
+    {
+        Thread.Sleep(20_000);
+        while (running())
+        {
+            try { Check(); } catch (Exception e) { Log.P($"PC screens task: {e.Message}"); }
+            Thread.Sleep(30_000);
+        }
+    }
+
+    private static void Check()
+    {
+        if (!File.Exists(Installed)) return;
+        string csv = Schtasks($"/Query /TN \"{TaskName}\" /FO CSV /NH");
+        if (!PcScreenLogic.TaskStopped(csv)) return;
+        string run = Schtasks($"/Run /TN \"{TaskName}\"");
+        Log.P($"PC screens task: it was not running, so PC screens 2 and up had no Apollo; started it again: {run.Trim()}");
+    }
+
+    private static string Schtasks(string args)
+    {
+        var psi = new ProcessStartInfo("schtasks.exe", args) { UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true, RedirectStandardError = true };
+        using var p = Process.Start(psi)!;
+        string text = p.StandardOutput.ReadToEnd() + p.StandardError.ReadToEnd();
+        p.WaitForExit(10_000);
+        return text;
     }
 }
 
