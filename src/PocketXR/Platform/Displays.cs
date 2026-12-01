@@ -395,7 +395,11 @@ public static class Displays
     public static DisplayInfo? Own(List<DisplayInfo> all)
     {
         var real = all.FindAll(d => !Core.Glasses.IsGlassesScreenName(d.Name) && !IsVirtual(d));
-        return real.Find(d => d.Primary) ?? (real.Count > 0 ? real[0] : all.Find(d => d.Primary));
+        // 0.4.15 (a Minisforum mini PC with the Aura as its only screen, 1 Dec 2026): with no screen of its own the PC's
+        // main display was the glasses', so Pocket XR showed the glasses' screen on the glasses, a picture of itself in
+        // itself (black, the pointer repeated without end). Never the glasses: null when only they (and floating
+        // screens) are there.
+        return real.Find(d => d.Primary) ?? (real.Count > 0 ? real[0] : all.Find(d => d.Primary && !Core.Glasses.IsGlassesScreenName(d.Name) && !IsVirtual(d)));
     }
 
     public static string Describe(List<DisplayInfo> all) => all.Count == 0 ? "none" : string.Join("; ", all);

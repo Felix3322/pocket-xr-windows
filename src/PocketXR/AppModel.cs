@@ -126,6 +126,8 @@ public sealed class AppState
     public bool DriverReady;
     /// <summary>With no floating screens, the glasses show the PC's own screen as the one panel.</summary>
     public bool ShowingOwnScreen;
+    /// <summary>0.4.15: the glasses are this PC's only screen (no monitor or built-in screen of its own).</summary>
+    public bool GlassesOnly;
     /// <summary>Shortcuts Windows would not give Pocket XR because another app already uses their keys (by id).</summary>
     public HashSet<string> ShortcutsTaken = new();
     /// <summary>Why not, in plain words, when DriverReady is false.</summary>
