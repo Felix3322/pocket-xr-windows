@@ -347,6 +347,24 @@ public sealed class AppController : IAppActions, IHandsHost, IDisposable
         mirrored = floating.Count == 0 && Displays.Own(all) is DisplayInfo own ? own : null;
         State.ShowingOwnScreen = mirrored != null;
         if (mirrored != null) Log.P($"glasses picture: no floating screens, so the PC's own screen is shown: {mirrored}");
+        // 0.4.15: the glasses are this PC's only screen and there is nothing to show in them yet (no floating screens):
+        // the Space is not drawn, so Windows' desktop stays on the glasses, and the virtual display driver is offered.
+        // Once the driver is there (LookForDriver) the floating screens are made, one of them becomes Windows' main
+        // display (ApplyMain), and the Space shows them.
+        State.GlassesOnly = GlassesOnlyScreen.Is(Displays.Own(all) != null);
+        if (GlassesOnlyScreen.Decide(State.GlassesOnly, floating.Count) == GlassesOnlyScreen.Plan.LeaveDesktop)
+        {
+            Log.P($"glasses picture: the glasses are this PC's only screen and there are no floating screens yet, so the Space is not drawn and Windows' desktop stays on them" +
+                (State.DriverReady ? "" : "; the virtual display driver is offered"));
+            if (!State.DriverReady && !glassesOnlyOffered)
+            {
+                glassesOnlyOffered = true;
+                OpenDriverHelp();
+            }
+            Recompute();
+            UpdateStatus();
+            return;
+        }
         List<DisplayInfo> sources = floating.Count > 0 ? floating : mirrored != null ? new List<DisplayInfo> { mirrored } : new();
         try
         {
@@ -708,10 +726,17 @@ public sealed class AppController : IAppActions, IHandsHost, IDisposable
         if (standIn != null) return;
         List<DisplayInfo> all = Displays.List();
         RefreshFloating(all);
-        if (Displays.Own(all) is not DisplayInfo own) return;
+        DisplayInfo? own = Displays.Own(all);
         int choice = Store.S.MainScreen;
         int index = MainDisplay.FloatingIndex(choice, floating.Count);
-        DisplayInfo target = index >= 0 ? floating[index] : own;
+        // 0.4.15: with the glasses as the only screen, a floating screen is always main (the first unless another is
+        // chosen): the glasses' own display is under the Space, so the desktop and taskbar must be on one shown in it.
+        if (own == null)
+        {
+            if (floating.Count == 0) return;
+            if (index < 0) index = 0;
+        }
+        DisplayInfo target = index >= 0 ? floating[index] : own!;
         string what = index >= 0 ? MainDisplay.Title(index + 1) : MainDisplay.Title(MainDisplay.ThisPc)
             + (choice != MainDisplay.ThisPc ? $" (floating screen {choice} is not there)" : "");
         DisplayInfo? now = Displays.MainOf(all);
@@ -1519,6 +1544,9 @@ public sealed class AppController : IAppActions, IHandsHost, IDisposable
     }
 
     private PxWindow? driverWindow;
+
+    /// <summary>0.4.15: the driver was offered once already because the glasses are the only screen.</summary>
+    private bool glassesOnlyOffered;
 
     /// <summary>Every few seconds while there is no driver: is one there now? Then the floating screens are made at
     /// once, with nothing to restart.</summary>
