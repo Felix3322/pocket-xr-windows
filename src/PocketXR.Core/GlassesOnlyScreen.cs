@@ -22,4 +22,7 @@ public static class GlassesOnlyScreen
 
     public static Plan Decide(bool glassesOnly, int floatingScreens) =>
         !glassesOnly ? Plan.AsBefore : floatingScreens > 0 ? Plan.FloatingOnly : Plan.LeaveDesktop;
+
+    /// <summary>0.4.16: the glasses must be in 2D: Windows' desktop is on them as it is (nothing drawn per eye).</summary>
+    public static bool Needs2D(Plan plan) => plan == Plan.LeaveDesktop;
 }

@@ -102,6 +102,8 @@ public static class PcScreenChecks
         Check.That(GlassesOnlyScreen.Decide(GlassesOnlyScreen.Is(hasOwnScreen: false), 0) == GlassesOnlyScreen.Plan.LeaveDesktop, "glasses only, no floating screens: the desktop stays");
         Check.That(GlassesOnlyScreen.Decide(GlassesOnlyScreen.Is(hasOwnScreen: false), 2) == GlassesOnlyScreen.Plan.FloatingOnly, "glasses only, floating screens: they are shown");
         Check.That(GlassesOnlyScreen.Decide(GlassesOnlyScreen.Is(hasOwnScreen: true), 0) == GlassesOnlyScreen.Plan.AsBefore, "a screen of its own: as before");
+        Check.That(GlassesOnlyScreen.Needs2D(GlassesOnlyScreen.Plan.LeaveDesktop), "the desktop on the glasses as it is: 2D");
+        Check.That(!GlassesOnlyScreen.Needs2D(GlassesOnlyScreen.Plan.FloatingOnly) && !GlassesOnlyScreen.Needs2D(GlassesOnlyScreen.Plan.AsBefore), "the Space drawn: 3D as the settings say");
 
         // 0.4.14: the PC screens task, from schtasks /Query /FO CSV /NH.
         Check.That(PcScreenLogic.TaskStopped("\"\\Pocket XR PC screens\",\"N/A\",\"Ready\"\r\n"), "Ready: stopped, start it");
