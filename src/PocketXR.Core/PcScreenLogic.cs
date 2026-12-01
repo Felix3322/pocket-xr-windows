@@ -240,6 +240,24 @@ public static class PcScreenLogic
         return $"POCKETXR-HERE 1 {linkPort} {name}" + (ports.Count > 0 ? " " + string.Join(",", ports) : "");
     }
 
+    /// <summary>
+    /// 0.4.14 (Mike's PC, 1 Dec 2026: after a restart the PC screens setup's sign-in task was ended at once, code
+    /// 0xC000013A, so PC screens 2 and 3's Apollos stayed off until it was started by hand; Frank's puck looped on a PC set
+    /// up the same way): whether `schtasks /Query /TN ... /FO CSV /NH` says the task is set up but not running, so this
+    /// app should start it. False when the task is not there (no PC screens setup) or its status cannot be read.
+    /// </summary>
+    public static bool TaskStopped(string schtasksCsv)
+    {
+        foreach (string line in schtasksCsv.Split('\n'))
+        {
+            var cols = Regex.Matches(line, "\"([^\"]*)\"").Select(m => m.Groups[1].Value).ToList();
+            if (cols.Count < 3) continue;
+            string status = cols[2].Trim();
+            return status.Length > 0 && !status.Equals("Running", StringComparison.OrdinalIgnoreCase);
+        }
+        return false;
+    }
+
     /// <summary>Upper-case hex, as Moonlight sends bytes.</summary>
     public static string Hex(ReadOnlySpan<byte> bytes) => Convert.ToHexString(bytes);
 

@@ -97,5 +97,11 @@ public static class PcScreenChecks
         var read = PcScreenLogic.HelperHere(mine);
         Check.That(read is { } h3 && h3.Name == "MIKE" && h3.Ports.Count == 4, "and reads back as the Linux helper's does");
         Check.That(PcScreenLogic.HereAnswer(47610, "MIKE", new HashSet<int>()) == "POCKETXR-HERE 1 47610 MIKE", "no hosts: no ports");
+
+        // 0.4.14: the PC screens task, from schtasks /Query /FO CSV /NH.
+        Check.That(PcScreenLogic.TaskStopped("\"\\Pocket XR PC screens\",\"N/A\",\"Ready\"\r\n"), "Ready: stopped, start it");
+        Check.That(!PcScreenLogic.TaskStopped("\"\\Pocket XR PC screens\",\"N/A\",\"Running\"\r\n"), "Running: leave it");
+        Check.That(!PcScreenLogic.TaskStopped("ERROR: The system cannot find the file specified.\r\n"), "no task: nothing to start");
+        Check.That(!PcScreenLogic.TaskStopped(""), "nothing read: nothing to start");
     }
 }
