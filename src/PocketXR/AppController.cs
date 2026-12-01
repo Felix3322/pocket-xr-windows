@@ -352,7 +352,17 @@ public sealed class AppController : IAppActions, IHandsHost, IDisposable
         // Once the driver is there (LookForDriver) the floating screens are made, one of them becomes Windows' main
         // display (ApplyMain), and the Space shows them.
         State.GlassesOnly = GlassesOnlyScreen.Is(Displays.Own(all) != null);
-        if (GlassesOnlyScreen.Decide(State.GlassesOnly, floating.Count) == GlassesOnlyScreen.Plan.LeaveDesktop)
+        GlassesOnlyScreen.Plan plan = GlassesOnlyScreen.Decide(State.GlassesOnly, floating.Count);
+        // 0.4.16: the desktop on the glasses as it is needs them in 2D, even if 3D was turned on before Pocket XR
+        // started; once the Space is drawn again, 3D is asked for as the settings say.
+        bool flat = GlassesOnlyScreen.Needs2D(plan);
+        if (flat != desktopOnGlasses)
+        {
+            desktopOnGlasses = flat;
+            Log.P(flat ? "glasses: 2D while Windows' desktop is shown on them" : "glasses: the Space is drawn again, 3D as the settings say");
+            settings?.Apply();
+        }
+        if (plan == GlassesOnlyScreen.Plan.LeaveDesktop)
         {
             Log.P($"glasses picture: the glasses are this PC's only screen and there are no floating screens yet, so the Space is not drawn and Windows' desktop stays on them" +
                 (State.DriverReady ? "" : "; the virtual display driver is offered"));
@@ -445,7 +455,8 @@ public sealed class AppController : IAppActions, IHandsHost, IDisposable
             // 3D only once the displays have been quiet for a while: on the Steam Deck (17 Nov 2026) the Aura dropped
             // off USB three times when 3D was asked while Windows was still adding the floating screens and moving
             // the glasses' display (as the Mac saw on 16 Nov with a mode change straight after another).
-            s.Want3D = () => Store.S.Want3D && !resumingSteady && DisplaysQuiet;
+            s.Want3D = () => Store.S.Want3D && !resumingSteady && DisplaysQuiet && !desktopOnGlasses;
+            s.Need2D = () => desktopOnGlasses;
             s.SteadySixDof = () => Store.S.SteadySixDof;
             s.Start();
             settings = s;
@@ -1547,6 +1558,10 @@ public sealed class AppController : IAppActions, IHandsHost, IDisposable
 
     /// <summary>0.4.15: the driver was offered once already because the glasses are the only screen.</summary>
     private bool glassesOnlyOffered;
+
+    /// <summary>0.4.16: Windows' desktop is shown on the glasses as it is (glasses only, no floating screens): 2D.
+    /// Read on the settings thread.</summary>
+    private volatile bool desktopOnGlasses;
 
     /// <summary>Every few seconds while there is no driver: is one there now? Then the floating screens are made at
     /// once, with nothing to restart.</summary>

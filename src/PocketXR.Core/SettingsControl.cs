@@ -145,6 +145,12 @@ public sealed class SettingsControl
 
     /// <summary>The app's "3D side by side" setting.</summary>
     public Func<bool> Want3D = () => true;
+    /// <summary>
+    /// 0.4.16 (a friend's mini PC with the Aura as its only screen, in Full SBS when Pocket XR started: each eye showed
+    /// another half of the desktop): Windows' desktop is shown on the glasses as it is, so they must be in 2D, whoever
+    /// turned 3D on. True switches them to 2D and keeps them there.
+    /// </summary>
+    public Func<bool> Need2D = () => false;
     /// <summary>The app's "Steady mode in 6DoF" setting. Used only on glasses that can ([Glasses.SixDofCapable]).</summary>
     public Func<bool> SteadySixDof = () => true;
 
@@ -485,6 +491,12 @@ public sealed class SettingsControl
         if (!(link != null && !steadyWanted)) return; // Steady mode needs 2D: a 3D request would switch Ultrawide off
         State st = Read();
         if (st.Ultrawide == 1) return; // Ultrawide is the user's; a 3D request would switch it off
+        if (Need2D())
+        {
+            if (st.Stereo == 1 && SetAndCheck("2D (Windows' desktop is shown on the glasses as it is)", get: ControlWire.StereoGet, want: 0, id => ControlWire.StereoSetFrame(id, sbs: false)))
+                weSet3D = false;
+            return;
+        }
         if (!Want3D())
         {
             if (st.Stereo == 1 && weSet3D)
