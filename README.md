@@ -12,8 +12,8 @@ rules, no account and no paid tier.
 > on Windows (USB HID, after its control chip is woken; "your view moves"), and by 0.4.9 his report described the
 > floating screens' shape in the glasses (portrait screens, fixed in 0.4.10). The XBX A01 is untested. In December
 > 2026 a tester's **XREAL Air** was found over USB but its display, which Windows names "Air", was not taken as the
-> glasses ([#31](https://github.com/pocket-xr/pocket-xr-windows/issues/31), 0.4.16, not fixed yet). Other glasses have
-> not been tried yet.
+> glasses ([#31](https://github.com/pocket-xr/pocket-xr-windows/issues/31), 0.4.16); 0.4.17 takes it, not yet tried
+> with an Air. Other glasses have not been tried yet.
 > See "Where it stands" below.
 
 ## How it is meant to work
@@ -110,7 +110,7 @@ Pocket XR lives in the notification area (the icons by the clock), under a small
 - PC screens and the host use Moonlight's stream core, `native/moonlight` (moonlight-common-c, GPL-3.0), built into
   `moonlight-pxr.dll` with Zig's C compiler by `native/moonlight/build.ps1`.
 
-What is new in each version: [docs/release-notes-0.4.16.md](docs/release-notes-0.4.16.md) and the notes beside it.
+What is new in each version: [docs/release-notes-0.4.17.md](docs/release-notes-0.4.17.md) and the notes beside it.
 
 ## Build
 
