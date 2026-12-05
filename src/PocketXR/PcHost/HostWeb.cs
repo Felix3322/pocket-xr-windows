@@ -435,7 +435,20 @@ internal sealed class HostRtsp
                 string verb = first[0], target = first.Length > 1 ? first[1] : "";
                 string cseq = lines.Select(l => l.Split(':', 2)).Where(p => p.Length == 2 && p[0].Trim().Equals("CSeq", StringComparison.OrdinalIgnoreCase))
                     .Select(p => p[1].Trim()).FirstOrDefault() ?? "0";
-                var (options, payload, status) = host.Rtsp(verb, target, body);
+                List<(string, string)> options;
+                string payload;
+                int status;
+                try
+                {
+                    (options, payload, status) = host.Rtsp(verb, target, body);
+                }
+                catch (Exception e)
+                {
+                    // Answered rather than dropped, and logged: an exception here once ended the connection with
+                    // nothing in the log (5 Dec 2026).
+                    Log.P($"host: RTSP {verb} failed: {e.Message}");
+                    (options, payload, status) = (new List<(string, string)>(), "", 500);
+                }
                 var sb = new StringBuilder();
                 sb.Append($"RTSP/1.0 {status} {(status == 200 ? "OK" : "NOT FOUND")}\r\nCSeq: {cseq}\r\n");
                 foreach (var (k, v) in options) sb.Append($"{k}: {v}\r\n");

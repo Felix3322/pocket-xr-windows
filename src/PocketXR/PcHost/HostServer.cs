@@ -65,6 +65,8 @@ internal sealed class HostServer : IDisposable
         public bool AudioEncrypted = true;
         public HostVideo? Video;
         public HostControl? Control;
+        /// <summary>The UDP port given to the phone at SETUP for each stream ("video", "control", "audio").</summary>
+        public readonly Dictionary<string, int> Ports = new();
         public long Started;
         public Timer? Stats;
         /// <summary>Held while the display, sound and encoder are made after PLAY, so a stop waits for them.</summary>
@@ -177,6 +179,14 @@ internal sealed class HostServer : IDisposable
         lock (gate)
         {
             if (session != null && !resume) Stop(session, "a new launch");
+            // A resume brings a new key and connect data, so ports opened for the last try (with the old ones, or
+            // half made when that try failed) are let go and made again at PLAY. Kept, every try after a failed one
+            // failed too (5 Dec 2026: "control stream establishment failed", over and over).
+            if (session != null && resume && (session.Video != null || session.Control != null))
+            {
+                Stop(session, "the phone connects again");
+                session = null;
+            }
             session ??= new Session();
             session.Width = int.Parse(m.Groups[1].Value);
             session.Height = int.Parse(m.Groups[2].Value);
@@ -252,8 +262,9 @@ internal sealed class HostServer : IDisposable
                 if (s == null) return (options, "", 404);
                 var t = Regex.Match(target, @"streamid=(\w+)");
                 string type = t.Success ? t.Groups[1].Value : "";
-                int port = type switch { "audio" => AudioPort, "video" => VideoPort, "control" => ControlPort, _ => 0 };
-                if (port == 0) return (options, "", 404);
+                int wanted = type switch { "audio" => AudioPort, "video" => VideoPort, "control" => ControlPort, _ => 0 };
+                if (wanted == 0) return (options, "", 404);
+                if (!s.Ports.TryGetValue(type, out int port)) s.Ports[type] = port = HostPorts.Choose(type, wanted);
                 options.Add(("Session", "DEADBEEFCAFE;timeout = 90"));
                 options.Add(("Transport", $"server_port={port}"));
                 if (type == "control") options.Add(("X-SS-Connect-Data", s.ConnectData.ToString()));
@@ -265,8 +276,7 @@ internal sealed class HostServer : IDisposable
                 return (options, "", 200);
             case "PLAY":
                 if (s == null) return (options, "", 404);
-                Begin(s);
-                return (options, "", 200);
+                return (options, "", Begin(s) ? 200 : 503);
         }
         return (options, "", 404);
     }
@@ -300,12 +310,24 @@ internal sealed class HostServer : IDisposable
     /// made afterwards (about half a second), so the phone connects its streams meanwhile. Answering after all of it
     /// held every start back by that time (20 Nov 2026).
     /// </summary>
-    private void Begin(Session s)
+    private bool Begin(Session s)
     {
-        if (s.Video != null) return;
+        if (s.Video != null && s.Control != null) return true;
         s.Started = Stopwatch.GetTimestamp();
-        s.Video = new HostVideo(VideoPort, s.PacketSize, 20, s.MinFec);
-        s.Control = new HostControl(ControlPort, s.Key);
+        try
+        {
+            s.Video ??= new HostVideo(s.Ports.GetValueOrDefault("video", VideoPort), s.PacketSize, 20, s.MinFec);
+            s.Control = new HostControl(s.Ports.GetValueOrDefault("control", ControlPort), s.Key);
+        }
+        catch (Exception e)
+        {
+            // Answered with an error and nothing left open, so the phone's next try starts clean.
+            Log.P($"host: the stream could not start: {e.Message}");
+            s.Video?.Dispose();
+            s.Video = null;
+            s.Control = null;
+            return false;
+        }
         s.Control.Input = m => HostInput.Handle(m.Span);
         s.Control.KeyFrameWanted = () => s.Encoder?.RequestIdr();
         s.Video.FirstClient = () =>
@@ -330,6 +352,7 @@ internal sealed class HostServer : IDisposable
                 new Thread(() => { lock (gate) if (session == s) EndSession("it could not start"); }) { IsBackground = true }.Start();
             }
         }) { IsBackground = true, Name = "Host-start" }.Start();
+        return true;
     }
 
     private void Make(Session s)
@@ -349,7 +372,7 @@ internal sealed class HostServer : IDisposable
             }
             video.Send(frame, idr, latency);
         }, s.Codec);
-        s.Audio = new HostAudio(AudioPort, s.AudioMs, s.AudioEncrypted, s.Key, s.KeyId);
+        s.Audio = new HostAudio(s.Ports.GetValueOrDefault("audio", AudioPort),s.AudioMs, s.AudioEncrypted, s.Key, s.KeyId);
         s.Audio.Start();
         s.Encoder.Start();
         Log.P($"host: display, sound and encoder ready {(Stopwatch.GetTimestamp() - s.Started) * 1000 / Stopwatch.Frequency} ms after PLAY");
