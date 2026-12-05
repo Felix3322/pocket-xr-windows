@@ -351,6 +351,16 @@ public static class GlassesChecks
         Check.That(Glasses.IsGlassesScreenName("SOME GLASSES 2", " Some Glasses 2 "), "ignoring case and spaces around it");
         Check.That(!Glasses.IsGlassesScreenName("Some Glasses 2", null), "but not without glasses plugged in");
         Check.That(!Glasses.IsGlassesScreenName("DELL U2720Q", "u2"), "a USB name under 4 letters is not used");
+        // Issue #31 (thaerdr, 2 Dec 2026, 0.4.16): the first XREAL Air (USB 3318:0424, product name "Air") gives Windows a
+        // display named just "Air".
+        Check.That(Glasses.IsGlassesScreenName("Air", "Air"), "the first Air's display, \"Air\", is the glasses while the Air is plugged in");
+        Check.That(Glasses.IsGlassesScreenName("AIR ", " air"), "ignoring case and spaces around it");
+        Check.That(!Glasses.IsGlassesScreenName("Air", null), "but not with no glasses plugged in");
+        Check.That(!Glasses.IsGlassesScreenName("MacBook Air Display", "Air"), "a short USB name must be the whole display name");
+        Check.That(!Glasses.IsGlassesScreenName("", "Air"), "a display with no name is not the glasses");
+        var airUsb = new[] { new UsbDeviceInfo(vendor: 0x3318, product: 0x0424, interfaceClasses: new[] { 0x03, 0x01 }, name: "Air") };
+        string? airName = Glasses.UsbName(airUsb, Glasses.Detect(airUsb));
+        Check.That(airName == "Air" && Glasses.IsGlassesScreenName("Air", airName), "issue #31's Air, from its USB, takes its \"Air\" display");
         var xbxUsb = new[] { new UsbDeviceInfo(vendor: 0x3318, product: 0x0442, interfaceClasses: new[] { 0x03 }, name: "xbx a01+") };
         Glasses? xbxFound = Glasses.Detect(xbxUsb);
         Check.That(Glasses.UsbName(xbxUsb, xbxFound) == "xbx a01+", "the plugged-in glasses' USB name is found");
