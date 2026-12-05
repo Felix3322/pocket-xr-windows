@@ -231,15 +231,18 @@ public record struct Glasses
 
     /// <summary>
     /// The glasses' display by name: a known maker's or model's name, or [glassesUsbName] (the plugged-in glasses' USB
-    /// product name, 4 letters or more), ignoring case. The XREAL XBX A01+ names its display "xbx a01+", with no maker's
-    /// name in it (Pierre Zammit's PC, 21 Nov 2026).
+    /// product name), ignoring case. The XREAL XBX A01+ names its display "xbx a01+", with no maker's name in it
+    /// (Pierre Zammit's PC, 21 Nov 2026). A USB name of 4 letters or more may be part of the display's name; a shorter
+    /// one must be the whole name: the first XREAL Air's USB name and its display's are both just "Air" (issue #31,
+    /// 2 Dec 2026), and a monitor whose name only contains "Air" is not the glasses.
     /// </summary>
     public static bool IsGlassesScreenName(string name, string? glassesUsbName)
     {
-        string n = name.ToUpperInvariant();
+        string n = name.Trim().ToUpperInvariant();
         if (n.Contains("XREAL") || n.Contains("NREAL") || n.Contains("VITURE") || n.Contains("ROKID")
             || n.Contains("RAYNEO") || n.Contains("XBX")) return true;
-        string? u = glassesUsbName?.Trim();
-        return u is { Length: >= 4 } && n.Contains(u.ToUpperInvariant());
+        string? u = glassesUsbName?.Trim().ToUpperInvariant();
+        if (string.IsNullOrEmpty(u) || n.Length == 0) return false;
+        return n == u || (u.Length >= 4 && n.Contains(u));
     }
 }
