@@ -9,9 +9,11 @@ rules, no account and no paid tier.
 > **What has been tried.** Seen working on 17 November 2026 on a Steam Deck running Windows 11 with the XREAL Aura: floating
 > screens in the glasses, held still by head tracking, in 3D. On 18 November 2026 a tester reported the XREAL 1S working on
 > Windows 11 for hours, in normal and Steady mode. On 23 November 2026 a tester's XREAL XBX A01+ streamed head tracking
-> on Windows (USB HID, after its control chip is woken; "your view moves"); its floating screens in the glasses are not
-> yet seen working (his copy was 0.4.1, from before its display was recognised in 0.4.2). The XBX A01 is untested.
-> Other glasses have not been tried yet.
+> on Windows (USB HID, after its control chip is woken; "your view moves"), and by 0.4.9 his report described the
+> floating screens' shape in the glasses (portrait screens, fixed in 0.4.10). The XBX A01 is untested. In December
+> 2026 a tester's **XREAL Air** was found over USB but its display, which Windows names "Air", was not taken as the
+> glasses ([#31](https://github.com/pocket-xr/pocket-xr-windows/issues/31), 0.4.16, not fixed yet). Other glasses have
+> not been tried yet.
 > See "Where it stands" below.
 
 ## How it is meant to work
@@ -72,6 +74,7 @@ Pocket XR lives in the notification area (the icons by the clock), under a small
 - **Hand tracking** (Ctrl+Alt+H): a webcam that faces you makes an air trackpad (move your hand, pinch to click), and
   glasses with a camera Windows can open aim a hand ray. Palm to the camera and a short pinch opens the launcher; a held
   pinch recentres. It runs Google's MediaPipe hand models on the PC, with ONNX Runtime; the picture never leaves the PC.
+  Seen working: the air trackpad with a Logitech C920 webcam. Not yet tried: the hand ray and the glasses' cameras.
 - **Another computer in these glasses** (the menu and the control panel): another computer's desktop as one
   of the floating screens, streamed with Moonlight's protocol from Apollo, Sunshine or Pocket XR for Windows on that
   computer. For glasses plugged into this PC. Glasses on your phone open PC screens from Pocket XR on the phone. With
@@ -158,6 +161,10 @@ glasses; and what is not written yet.
   and led to clearer logs (0.4.5); for finding that a new copy did not replace a running one (0.4.8); and for his list
   behind 0.4.9 (softer taps, the glasses' buttons, depth in 2D, this PC's side, snipping, portrait screens); and for
   finding portrait screens drawn the wrong shape and asking to choose the main display (0.4.10).
+- A Reddit tester with the XREAL 1S, the first glasses tried besides the Aura (18 November 2026), whose asks led to the
+  gap between screens in Steady mode and Steady mode being remembered (0.3.0).
+- Dmitriy Cherdantsev, a Pocket XR for Mac tester, for the idea behind Readability (0.4.1, 0.4.6).
+- thaerdr, for the XREAL Air report ([#31](https://github.com/pocket-xr/pocket-xr-windows/issues/31)).
 
 ## Licence
 
