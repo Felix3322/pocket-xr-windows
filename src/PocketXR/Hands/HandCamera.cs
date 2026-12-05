@@ -26,17 +26,9 @@ public sealed record HandCameraFrame(IReadOnlyList<HandPoints> Hands, double Tim
 
 public sealed class HandCamera
 {
-    /// <summary>The names a pair of glasses' camera goes by, and the glasses makers' USB vendor numbers as Windows
-    /// writes them in a camera's id (XREAL 3318, VITURE 35CA). Only such a camera is ever taken as the glasses': the
-    /// PC's own faces the wrong way and is never used unasked.</summary>
-    private static readonly string[] GlassesNames = { "xreal", "aura", "viture", "rokid" };
-    private static readonly string[] GlassesVendors = { "vid_3318", "vid_35ca" };
-
-    public static bool IsGlasses(string name, string id)
-    {
-        string n = name.ToLowerInvariant(), i = id.ToLowerInvariant();
-        return GlassesNames.Any(n.Contains) || GlassesVendors.Any(i.Contains);
-    }
+    /// <summary>A glasses camera, by name or USB ids (GlassesCamera). Only such a camera is ever taken as the glasses':
+    /// the PC's own faces the wrong way and is never used unasked.</summary>
+    public static bool IsGlasses(string name, string id) => GlassesCamera.IsGlasses(name, id);
 
     /// <summary>Every camera Windows has now. Waits for Windows, so not on the main thread.</summary>
     public static List<HandCameraDevice> List()
@@ -85,7 +77,7 @@ public sealed class HandCamera
     public bool Facing => !device.Glasses;
     /// <summary>The camera's width of view, degrees: the Android app's measured estimate for the XREAL Aura, a common
     /// webcam's otherwise.</summary>
-    public double FovDeg => device.Glasses ? HandCameraModel.AuraFovDeg : HandCameraModel.UnknownFovDeg;
+    public double FovDeg => device.Glasses && GlassesCamera.IsXreal(device.Name, device.Id) ? HandCameraModel.AuraFovDeg : HandCameraModel.UnknownFovDeg;
     /// <summary>The picture is black, or nearly: read by hand tracking for its status line.</summary>
     public bool Dark => Volatile.Read(ref dark);
 

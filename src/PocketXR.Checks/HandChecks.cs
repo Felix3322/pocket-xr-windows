@@ -135,6 +135,17 @@ public static class HandChecks
         Check.That(new HandCameraChoice(stored: "mac") == HandCameraChoice.Mac && new HandCameraChoice(stored: "glasses") == HandCameraChoice.Glasses, "hand camera: the two named choices");
         Check.That(new HandCameraChoice(stored: "0x1420000005ac8514") == HandCameraChoice.Device("0x1420000005ac8514"), "hand camera: anything else is one device's id");
         Check.That(new HandCameraChoice(stored: HandCameraChoice.Device("abc").Stored) == HandCameraChoice.Device("abc") && HandCameraChoice.Mac.Stored == "mac", "hand camera: kept and read back");
+
+        // Glasses cameras by name or USB ids. VITURE's carry Sonix's vendor id (pocket-xr-mac issue #21, a Luma Ultra).
+        const string luma = @"\?\USB#VID_0C45&PID_636B&MI_00#6&1a2b3c4d&0&0000#{e5323777-f976-4f5b-9b55-b94699c46e44}\GLOBAL";
+        Check.That(GlassesCamera.IsGlasses("USB Camera", luma), "glasses camera: the Luma Ultra's camera (0C45:636B) is the glasses'");
+        Check.That(GlassesCamera.IsGlasses("USB 2.0 Camera", @"\?\USB#VID_0C45&PID_6368&MI_00#7&1&0&0000#{x}\GLOBAL"), "glasses camera: the Beast's (0C45:6368) too");
+        Check.That(!GlassesCamera.IsGlasses("USB Camera", @"\?\USB#VID_0C45&PID_636A&MI_00#7&1&0&0000#{x}\GLOBAL"), "glasses camera: another Sonix camera is not");
+        Check.That(!GlassesCamera.IsGlasses("HD Pro Webcam C920", @"\?\USB#VID_046D&PID_082D&MI_00#7&1&0&0000#{x}\GLOBAL"), "glasses camera: a C920 is not");
+        Check.That(!GlassesCamera.IsGlasses("Integrated Camera", @"\?\USB#VID_04F2&PID_B6D9&MI_00#7&1&0&0000#{x}\GLOBAL"), "glasses camera: a laptop's own is not");
+        Check.That(GlassesCamera.IsGlasses("UVC Camera", @"\?\USB#VID_3318&PID_0436&MI_00#7&1&0&0000#{x}\GLOBAL"), "glasses camera: XREAL's vendor still is");
+        Check.That(GlassesCamera.IsGlasses("VITURE Camera", ""), "glasses camera: by a glasses name");
+        Check.That(GlassesCamera.IsXreal("UVC Camera", @"\?\USB#VID_3318&PID_0436&MI_00#x") && !GlassesCamera.IsXreal("USB Camera", luma), "glasses camera: only XREAL's gets the Aura's width of view");
     }
 
     private static void HandPointChecks()
