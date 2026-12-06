@@ -116,6 +116,13 @@ public static class Pictures
         One("control-panel-2-no-driver.png", plain, State(plain, glasses: false, screens: 0, driver: false));
         One("control-panel-3-two-screens.png", plain, State(plain, glasses: true, screens: 2, pointerOn: 0));
 
+        // Unreleased (Chortlier): streaming to an Aura's puck, no glasses on this PC.
+        var puck = new SettingsStore(persist: false);
+        puck.Update(s => s.PhoneStreamsPc = true);
+        AppState puckState = State(puck, glasses: false, screens: 0);
+        puckState.PhoneStatus = "On. Your phone finds this PC as DESK Pocket XR.";
+        One("control-panel-3b-phone-streams.png", puck, puckState);
+
         var three = new SettingsStore(persist: false);
         three.Update(s =>
         {
