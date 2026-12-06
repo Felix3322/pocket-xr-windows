@@ -171,7 +171,7 @@ public static class ControlPanel
             }
             else if (floating == 0)
             {
-                rule.Text = "Floating screens appear when your glasses are plugged in.";
+                rule.Text = PhoneScreensWords.NoFloatingScreens(store.S.PhoneStreamsPc);
             }
             else
             {
@@ -985,8 +985,8 @@ public static class ControlPanel
         row.Children.Add(Switch(binder, "Let my phone stream this PC", () => store.S.PhoneStreamsPc, actions.SetPhoneStreams, () => true));
         TextBlock words = Kit.Small("");
         words.Margin = new Thickness(Theme.Inset, 0, Theme.Inset, 12);
-        binder.Add(() => words.Text = state.PhoneStatus ?? (store.S.PhoneStreamsPc ? "Starting…"
-            : "Off. When it is on, Pocket XR on your phone shows this PC's screen in your glasses, pairs with no typing and can start SteamVR."));
+        // Unreleased (Chortlier, the Aura's puck): while it is on, where its screens are added and moved ([PhoneScreensWords]).
+        binder.Add(() => words.Text = PhoneScreensWords.PhoneLine(store.S.PhoneStreamsPc, state.PhoneStatus));
         return other == null ? Kit.Card("Phone and other computers", row, words)
             : Kit.Card("Phone and other computers", row, words, Kit.Divider(), other);
     }
