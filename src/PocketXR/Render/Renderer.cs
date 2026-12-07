@@ -399,17 +399,33 @@ float4 layerFragment(PanelOut i) : SV_Target {
     // each window all of it inside, none outside, and half at its edge, added up, so two windows that meet cover
     // the pixels along their meeting whole.
     float2 perPixel = max(fwidth(i.uv), 0.000001);
+    // How near the edge of a window in front this level's picture may be read: a little over half a pixel of the
+    // picture (the screen as it stands, so a picture captured turned has its sides the other way round). Read any
+    // nearer, some of that window's picture comes with it, and a dark window behind a light one had a light line
+    // down its edge (seen in a picture of a Mac's desktop drawn this way, 7 Dec 2026).
+    float2 texels;
+    tex.GetDimensions(texels.x, texels.y);
+    if ((hasTexture > 1.5 && hasTexture < 2.5) || hasTexture > 3.5) texels = texels.yx;
+    float2 clear = 0.6 / max(texels, 1.0);
     float top = 12.0;
     float cover = desktop ? 1.0 : 0.0;
+    float2 at = i.uv;
     for (int k = 11; k >= 0; k--) {
         float4 r = windows[k];
         float2 low = i.uv - r.xy, high = r.zw - i.uv;
         if (low.x >= 0.0 && high.x > 0.0 && low.y >= 0.0 && high.y > 0.0) top = k;
         float2 inside = min(low, high) / perPixel;
         if (k >= first && k <= last) cover += saturate(min(inside.x, inside.y) + 0.5);
+        if (k < first) {
+            // A window in front, right beside this point: the picture is read from a little further off it.
+            bool level = low.y > 0.0 && high.y > 0.0, upright = low.x > 0.0 && high.x > 0.0;
+            if (level && low.x < 0.0 && low.x > -clear.x) at.x = r.x - clear.x;
+            if (level && high.x <= 0.0 && high.x > -clear.x) at.x = r.z + clear.x;
+            if (upright && low.y < 0.0 && low.y > -clear.y) at.y = r.y - clear.y;
+            if (upright && high.y <= 0.0 && high.y > -clear.y) at.y = r.w + clear.y;
+        }
     }
     cover = saturate(cover);
-    float2 at = i.uv;
     float shade = 1.0;
     if (top < first) {
         // This point of the picture belongs to a window in front, so what this level has here was never captured.
@@ -419,9 +435,10 @@ float4 layerFragment(PanelOut i) : SV_Target {
         // darker the further under, and fading out before as far under as an eye could ever see; anywhere else
         // nothing is drawn.
         float4 r = windows[(int)min(top, 11.0)];
+        at = i.uv;
         float2 low = at - r.xy, high = r.zw - at;
         float2 under = min(low, high) / (layer.w * float2(1.0, size.x / size.y));
-        float2 px = 1.5 / size;
+        float2 px = max(1.5 / size, clear);
         float2 outside = at;
         if (under.x <= under.y) {
             outside.x = low.x < high.x ? r.x - px.x : r.z + px.x;
